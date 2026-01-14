@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM & RAG Educational Demo</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <header>
+        <h1>Understanding LLMs and RAG</h1>
+        <p class="subtitle">An interactive educational demonstration</p>
+    </header>
+
+    <main>
+        <!-- Left Panel: How LLMs Work -->
+        <section class="panel panel-left">
+            <h2>How LLMs Work</h2>
+
+            <div class="explanation">
+                <p>Large Language Models (LLMs) don't understand language the way humans do. Instead, they work with <code>tokens</code> - pieces of text that might be whole words, parts of words, or punctuation marks.</p>
+
+                <p>When you type text, the model first <strong>tokenizes</strong> it - breaking it into these numerical tokens. Common words like "the" are single tokens, while rare or complex words get split into multiple pieces.</p>
+
+                <p>The model then predicts the most likely <strong>next token</strong> based on all previous tokens. It assigns probabilities to every possible token and samples from this distribution. The <code>temperature</code> setting controls how random this sampling is.</p>
+
+                <p>This is fundamentally a <strong>pattern completion</strong> task - the model learned patterns from vast amounts of text and applies them to continue your input.</p>
+            </div>
+
+            <div class="diagram">
+                <div class="diagram-box">Input Text</div>
+                <div class="diagram-arrow">→</div>
+                <div class="diagram-box">Tokenize</div>
+                <div class="diagram-arrow">→</div>
+                <div class="diagram-box">Model</div>
+                <div class="diagram-arrow">→</div>
+                <div class="diagram-box">Probabilities</div>
+                <div class="diagram-arrow">→</div>
+                <div class="diagram-box">Output</div>
+            </div>
+
+            <div class="interactive-section">
+                <h3>Token Explorer</h3>
+                <p class="section-description">Type text below to see how the model breaks it into tokens.</p>
+
+                <textarea
+                    id="tokenizer-input"
+                    placeholder="Type or paste text here to see how it gets tokenized..."
+                    rows="4"
+                ></textarea>
+
+                <div class="token-stats">
+                    <span id="char-count">0 characters</span>
+                    <span class="separator">|</span>
+                    <span id="token-count">0 tokens</span>
+                </div>
+
+                <div id="token-breakdown" class="token-breakdown">
+                    <p class="empty-state">Tokens will appear here...</p>
+                </div>
+
+                <details class="how-it-works">
+                    <summary>How this works</summary>
+                    <p>The model doesn't see words - it sees these numerical tokens. Common words are single tokens; rare words are split into pieces. Notice how spaces are often attached to the following word as a single token. This tokenization scheme (called BPE - Byte Pair Encoding) was learned from large amounts of text to be efficient for common patterns.</p>
+                </details>
+            </div>
+
+            <div class="interactive-section">
+                <h3>Next Token Prediction</h3>
+                <p class="section-description">See how the model generates text token-by-token with probabilities.</p>
+
+                <input
+                    type="text"
+                    id="generate-input"
+                    placeholder="Enter a prompt or try an example below..."
+                    class="generate-input"
+                >
+
+                <div class="example-prompts">
+                    <span class="example-label">Try:</span>
+                    <button class="example-btn" data-prompt="Once upon a time in a small village">Story</button>
+                    <button class="example-btn" data-prompt="The meaning of life is">Philosophy</button>
+                    <button class="example-btn" data-prompt="def fibonacci(n):">Python code</button>
+                    <button class="example-btn" data-prompt="Dear Sir/Madam, I am writing to enquire about">Formal letter</button>
+                    <button class="example-btn" data-prompt="The three main benefits of exercise are">List</button>
+                </div>
+
+                <div class="generate-controls">
+                    <button id="generate-btn" class="btn btn-primary">Generate</button>
+                    <details class="under-the-hood">
+                        <summary>Under the hood settings</summary>
+                        <p class="param-hint">ChatGPT uses these internally - you don't see them, but they control randomness. For this demo:</p>
+                        <div class="slider-row">
+                            <div class="slider-control">
+                                <label for="temperature-slider">Temperature: <span id="temp-value">0.7</span></label>
+                                <input type="range" id="temperature-slider" min="0" max="2" step="0.1" value="0.7">
+                                <span class="slider-labels">
+                                    <span>Predictable</span>
+                                    <span>Creative</span>
+                                </span>
+                            </div>
+                            <div class="slider-control">
+                                <label for="top-p-slider">Top-p: <span id="top-p-value">1.0</span></label>
+                                <input type="range" id="top-p-slider" min="0.1" max="1" step="0.1" value="1.0">
+                                <span class="slider-labels">
+                                    <span>Focused</span>
+                                    <span>Diverse</span>
+                                </span>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <div id="generation-output" class="generation-output hidden">
+                    <div class="generation-section">
+                        <h4>Input Tokenized</h4>
+                        <div id="input-tokens" class="token-breakdown"></div>
+                    </div>
+
+                    <div class="generation-section">
+                        <h4>Generated Tokens (with probabilities)</h4>
+                        <div id="generated-tokens" class="generated-tokens"></div>
+                    </div>
+
+                    <div id="full-response" class="full-response">
+                        <h4>Full Response</h4>
+                        <div id="response-text"></div>
+                    </div>
+                </div>
+
+                <details class="how-it-works">
+                    <summary>How this works</summary>
+                    <p>At each step, the model calculates a probability for every possible next token (there are ~100,000 in its vocabulary). It then picks one - usually favouring higher probability options, but with some randomness.</p>
+                    <p>The green percentages show how confident the model was. <strong>Hover over any token</strong> to see what alternatives it considered - this reveals the model isn't "thinking" a response, it's choosing word-by-word from probabilities.</p>
+                </details>
+            </div>
+        </section>
+
+        <!-- Right Panel: RAG in Action -->
+        <section class="panel panel-right">
+            <h2>RAG in Action</h2>
+
+            <div class="explanation">
+                <p><strong>Retrieval-Augmented Generation (RAG)</strong> solves a fundamental LLM limitation: models only know what they were trained on. They can't access your documents, recent events, or private data.</p>
+
+                <p>RAG works by converting your documents into <code>embeddings</code> - numerical vectors that capture semantic meaning. When you ask a question, it finds the most relevant document chunks by comparing embedding vectors, then feeds those chunks to the LLM as context.</p>
+
+                <p>This means the model's answer is <strong>grounded in your actual documents</strong>, not just its training data. You can verify and trace every claim back to a source.</p>
+            </div>
+
+            <!-- Document Upload Section -->
+            <div class="upload-section">
+                <h3>Upload Documents</h3>
+                <p class="section-description">Upload .txt, .pdf, or .md files (max 5 for demo).</p>
+
+                <div id="drop-zone" class="drop-zone">
+                    <p>Drag and drop files here</p>
+                    <p class="drop-zone-or">or</p>
+                    <input type="file" id="file-input" accept=".txt,.pdf,.md" multiple hidden>
+                    <button id="browse-btn" class="btn">Browse Files</button>
+                </div>
+
+                <div id="upload-progress" class="upload-progress hidden">
+                    <span id="upload-status">Uploading...</span>
+                </div>
+
+                <div id="document-list" class="document-list">
+                    <!-- Documents will be listed here -->
+                </div>
+
+                <button id="clear-all-btn" class="btn btn-secondary hidden">Clear All Documents</button>
+
+                <details class="how-it-works">
+                    <summary>How this works</summary>
+                    <p>Each document is split into ~500 token chunks with overlap. Each chunk is converted to a 1536-dimensional embedding vector using OpenAI's text-embedding-3-small model. These vectors are stored in ChromaDB, a vector database optimized for similarity search.</p>
+                </details>
+            </div>
+
+            <!-- Search Section -->
+            <div class="search-section">
+                <h3>Search & Ask</h3>
+                <p class="section-description">Query your documents using semantic search or get AI-generated answers.</p>
+
+                <div class="search-controls">
+                    <input
+                        type="text"
+                        id="search-input"
+                        placeholder="Enter your question..."
+                        class="search-input"
+                    >
+                    <div class="search-mode">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="rag-mode" checked>
+                            <span class="toggle-text">
+                                <span class="mode-search">Semantic Search Only</span>
+                                <span class="mode-rag">RAG Answer</span>
+                            </span>
+                        </label>
+                    </div>
+                    <button id="search-btn" class="btn btn-primary">Search</button>
+                </div>
+
+                <div id="results-section" class="results-section hidden">
+                    <div id="retrieved-chunks" class="retrieved-chunks">
+                        <h4>Retrieved Chunks</h4>
+                        <div id="chunks-list"></div>
+                        <details class="how-it-works">
+                            <summary>How this works</summary>
+                            <p>We found these chunks by calculating which stored vectors are closest to your query's vector - no keyword matching involved. The similarity percentage shows how semantically close each chunk is to your question.</p>
+                        </details>
+                    </div>
+
+                    <div id="rag-answer" class="rag-answer hidden">
+                        <h4>Generated Answer</h4>
+                        <div id="answer-content"></div>
+                        <details class="how-it-works">
+                            <summary>How this works</summary>
+                            <p>The LLM received your question plus the retrieved chunks as context. It synthesised an answer based on that context. The knowledge came from your documents, not the model's training data.</p>
+                        </details>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Educational demo for understanding LLMs and RAG. Built with FastAPI, ChromaDB, and OpenAI.</p>
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
